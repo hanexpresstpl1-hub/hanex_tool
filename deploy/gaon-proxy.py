@@ -32,6 +32,7 @@ DEFAULT_SHIPPERS = os.path.join(BASE_DIR, "data", "shippers.default.json")
 DATA_DIR = os.path.join(os.path.expanduser("~"), "hanex_data")
 MAP_PATH = os.path.join(DATA_DIR, "mapping.json")
 SHIPPERS_PATH = os.path.join(DATA_DIR, "shippers.json")
+ITEM_SHIPPERS_PATH = os.path.join(DATA_DIR, "item_shippers.json")  # 상품등록 화주사 프로필 (모든 PC 공통)
 MAX_UPLOAD = 30 * 1024 * 1024  # 30MB
 
 
@@ -54,6 +55,25 @@ def write_shippers_bytes(raw):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=1)
     os.replace(tmp, SHIPPERS_PATH)
+    return len(obj)
+
+
+def read_item_shippers_bytes():
+    if os.path.exists(ITEM_SHIPPERS_PATH):
+        with open(ITEM_SHIPPERS_PATH, "rb") as f:
+            return f.read()
+    return b"[]"
+
+
+def write_item_shippers_bytes(raw):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    obj = json.loads(raw)
+    if not isinstance(obj, list) or not all(isinstance(p, dict) and str(p.get("name", "")).strip() for p in obj):
+        raise ValueError("상품등록 화주사 데이터는 이름이 있는 프로필 목록이어야 합니다")
+    tmp = ITEM_SHIPPERS_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ITEM_SHIPPERS_PATH)
     return len(obj)
 
 
@@ -238,6 +258,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(200, {"ok": False, "error": "저장 실패: " + str(e)})
             return
+        if path == "/api/item-shippers":
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                if n <= 0 or n > MAX_UPLOAD:
+                    self._send(400, {"ok": False, "error": "크기 오류"})
+                    return
+                cnt = write_item_shippers_bytes(self.rfile.read(n))
+                self._send(200, {"ok": True, "count": cnt})
+            except Exception as e:
+                self._send(200, {"ok": False, "error": "저장 실패: " + str(e)})
+            return
         if path != "/api/gaon/maxcode":
             self._send(404, {"ok": False, "error": "not found"})
             return
@@ -275,6 +306,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/shippers":
             try:
                 self._send_raw(200, read_shippers_bytes())
+            except Exception as e:
+                self._send(200, {"ok": False, "error": str(e)})
+        elif path == "/api/item-shippers":
+            try:
+                self._send_raw(200, read_item_shippers_bytes())
             except Exception as e:
                 self._send(200, {"ok": False, "error": str(e)})
         else:
