@@ -180,27 +180,61 @@ function williamProfile(){
 }
 
 // ===================== 설정 저장/로드 =====================
+// 화주사 목록은 서버에 저장해 모든 PC가 같이 쓴다 (localStorage 는 오프라인용 사본).
+// 현재 선택한 화주사만 PC별로 기억한다.
 const LS_KEY="sangpum_config_v2";
+const MIG_KEY="sangpum_shared_v1";   // 이 PC에만 있던 화주사를 서버로 한 번 옮겼는지
+function normalizeShipper(sp){ // 누락 보정
+  const base=baseCols(); Object.assign(base, sp.cols||{}); sp.cols=base;
+  sp.code=sp.code||""; sp.ownPrefix=sp.ownPrefix||""; sp.memo=sp.memo||"";
+  if(!sp.ownMode) sp.ownMode="same";
+  if(!Array.isArray(sp.prefixes)) sp.prefixes = sp.ownPrefix ? [sp.ownPrefix] : [];
+  return sp;
+}
 function loadConfig(){
   try{
     const raw=localStorage.getItem(LS_KEY);
     if(raw){
       const cfg=JSON.parse(raw);
-      if(cfg.shippers&&cfg.shippers.length){
-        cfg.shippers.forEach(sp=>{ // 누락 보정
-          const base=baseCols(); Object.assign(base, sp.cols||{}); sp.cols=base;
-          sp.code=sp.code||""; sp.ownPrefix=sp.ownPrefix||""; sp.memo=sp.memo||"";
-          if(!sp.ownMode) sp.ownMode="same";
-          if(!Array.isArray(sp.prefixes)) sp.prefixes = sp.ownPrefix ? [sp.ownPrefix] : [];
-        });
-        return cfg;
-      }
+      if(cfg.shippers&&cfg.shippers.length){ cfg.shippers.forEach(normalizeShipper); return cfg; }
     }
   }catch(e){}
   const cfg={shippers:[williamProfile()],selected:"윌리엄그랜트앤선즈"};
-  saveConfig(cfg); return cfg;
+  saveLocal(cfg); return cfg;
 }
-function saveConfig(cfg){ localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
+function saveLocal(cfg){ try{ localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }catch(e){} }
+async function pushShippers(list){
+  try{
+    const r=await fetch("/api/item-shippers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(list)});
+    const j=await r.json(); return !!j.ok;
+  }catch(e){ return false; }
+}
+function saveConfig(cfg){
+  saveLocal(cfg);
+  pushShippers(cfg.shippers).then(ok=>{ if(!ok)$("status").textContent="⚠ 화주사 서버 저장 실패 (이 PC에만 저장됨)"; });
+}
+async function syncShippers(){
+  let server;
+  try{
+    const r=await fetch("/api/item-shippers",{cache:"no-store"}); if(!r.ok) throw 0;
+    server=await r.json(); if(!Array.isArray(server)) throw 0;
+  }catch(e){ return; }   // 서버 없이 파일로 연 경우: 이 PC 설정 그대로
+  let list=server, migrated=!!localStorage.getItem(MIG_KEY);
+  if(!migrated){
+    // 처음 한 번: 이 PC에만 있던 화주사를 서버 목록에 더한다 (이름이 같으면 서버 것 유지)
+    const names=new Set(server.map(s=>s.name));
+    const add=CFG.shippers.filter(s=>!names.has(s.name));
+    if(add.length){ list=server.concat(add); migrated=await pushShippers(list); }
+    else migrated=true;
+    if(migrated) try{ localStorage.setItem(MIG_KEY,"1"); }catch(e){}
+  }
+  if(!list.length) return;
+  const before=JSON.stringify(CURRENT);
+  CFG.shippers=list.map(normalizeShipper); saveLocal(CFG);
+  const next=profByName(CFG.selected)||CFG.shippers[0];
+  if(JSON.stringify(next)!==before){ CURRENT=next; refreshShipperSelect(); selectShipper(next.name); }
+  else { CURRENT=next; refreshShipperSelect(); }
+}
 
 let CFG=loadConfig();
 let CURRENT=null;
@@ -316,7 +350,7 @@ function refreshShipperSelect(){
 }
 function selectShipper(name){
   CURRENT=profByName(name)||CFG.shippers[0];
-  CFG.selected=CURRENT.name; saveConfig(CFG);
+  CFG.selected=CURRENT.name; saveLocal(CFG);
   INPUT_HEADERS=inputColumns(CURRENT);
   renderMemo(); renderInfo(); refreshAutofill(); buildGrid();
 }
@@ -557,7 +591,7 @@ $("btnDup").onclick=()=>{
 };
 $("btnDel").onclick=()=>{
   if(CFG.shippers.length<=1){ alert("최소 1개 화주사는 있어야 합니다."); return; }
-  if(!confirm("'"+CURRENT.name+"' 화주사를 삭제할까요?")) return;
+  if(!confirm("'"+CURRENT.name+"' 화주사를 삭제할까요? (모든 PC에서 삭제됩니다)")) return;
   CFG.shippers=CFG.shippers.filter(s=>s!==CURRENT); saveConfig(CFG);
   CURRENT=CFG.shippers[0]; refreshShipperSelect(); selectShipper(CURRENT.name);
 };
@@ -573,6 +607,7 @@ $("shipperSel").onchange=(e)=>selectShipper(e.target.value);
 CURRENT=profByName(CFG.selected)||CFG.shippers[0];
 refreshShipperSelect();
 selectShipper(CURRENT.name);
+syncShippers();
 </script>
 </body>
 </html>
