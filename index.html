@@ -12,6 +12,28 @@
   body{margin:0;font-family:'Malgun Gothic','맑은 고딕',system-ui,sans-serif;background:var(--bg);color:var(--ink);}
   .wrap{max-width:1240px;margin:0 auto;padding:18px 18px 60px;}
   h1{font-size:20px;margin:0 0 14px;}
+  /* 상단 · 사용 방법 · 단계 표시 · 메모 */
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .top h1{margin:0;font-size:20px;}
+  .nav{display:flex;gap:6px;margin:0;}
+  .nav a{text-decoration:none;font-size:13px;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--sub);}
+  .nav a.active{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+    background:var(--brand);color:#fff;font-size:12px;font-weight:700;flex:none;}
+  .help{background:#fff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.75;display:none;}
+  .help h3{margin:0 0 4px;font-size:14px;}
+  .help ol{margin:0;padding-left:20px;}
+  .help .note{margin-top:6px;color:var(--sub);font-size:12.5px;}
+  .memo{display:flex;gap:12px;align-items:flex-start;background:var(--memo);border:1px solid var(--memo-b);border-left:5px solid var(--memo-b);
+    border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;line-height:1.6;color:#92400e;}
+  .memo .mtxt{flex:1;white-space:pre-wrap;word-break:break-word;}
+  .memo .mtitle{display:block;font-weight:700;color:#b45309;margin-bottom:2px;}
+  .memo.empty{background:#f8fafc;border-color:var(--line);border-left-color:#cbd5e1;color:var(--sub);}
+  .memo.empty .mtitle{color:var(--sub);}
+  .memo button{flex:none;background:#fff;border:1px solid var(--memo-b);color:#b45309;padding:6px 10px;}
+  .memo.empty button{border-color:#cbd5e1;color:var(--ink);}
+  .adm{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding-left:10px;border-left:1px solid var(--line);}
+  .adm.open{display:flex;}
   .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);
     border-radius:12px;padding:12px 14px;margin-bottom:12px;}
   .bar label{font-size:13px;font-weight:700;color:var(--ink);}
@@ -23,9 +45,6 @@
   .ok{background:var(--ok);color:#fff;} .ghost{background:#eef2f7;color:var(--ink);} .ghost:hover{background:#e2e8f0;}
   .danger{background:#fee2e2;color:#b91c1c;}
   .info{font-size:12px;color:var(--sub);margin-left:auto;}
-  .memo{background:var(--memo);border:1px solid var(--memo-b);border-left:5px solid var(--memo-b);
-    border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:13px;color:#92400e;white-space:pre-wrap;display:none;}
-  .memo b{color:#b45309;}
   .gridwrap{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px;overflow:auto;max-height:56vh;}
   table{border-collapse:collapse;font-size:13px;}
   th,td{border:1px solid var(--line);padding:0;}
@@ -59,25 +78,44 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>상품등록 양식 생성기 <span class="tag">gaon 47컬럼 · 공유문자열 호환</span></h1>
-  <div style="display:flex;gap:6px;margin-bottom:12px;">
-    <a href="index.html" style="text-decoration:none;font-size:13px;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:#fff;">상품등록</a>
-    <a href="store-registration.html" style="text-decoration:none;font-size:13px;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--sub);">점포등록</a>
+  <div class="top">
+    <h1>가온 등록 양식 생성기</h1>
+    <div class="nav">
+      <a href="index.html" class="active">상품등록</a>
+      <a href="store-registration.html">점포등록</a>
+    </div>
+    <button class="ghost" id="btnHelp" style="margin-left:auto;">❓ 사용 방법</button>
+  </div>
+
+  <div class="help" id="helpBox">
+    <h3>상품등록 순서</h3>
+    <ol>
+      <li><b>화주사를 고릅니다.</b> 바로 아래 노란 칸의 <b>메모(특이사항)</b>를 먼저 읽어 주세요. 화주사마다 규칙이 다릅니다.</li>
+      <li><b>상품 목록을 넣습니다.</b> 고객사 엑셀에서 표와 같은 순서로 복사한 뒤, 표의 첫 칸을 누르고 Ctrl+V. 빨간 <span style="color:var(--warn)">*</span> 표시 칸은 꼭 채워야 합니다.</li>
+      <li><b>자사상품코드를 채웁니다.</b> 접두어가 있는 화주사는 접두어를 고르고 [자사코드 채우기]를 누릅니다. 비워 두면 화주사 규칙대로 자동으로 들어갑니다.</li>
+      <li><b>[엑셀 파일 생성]</b>을 눌러 내려받은 파일을 가온 상품등록(엑셀 업로드) 화면에 올립니다.</li>
+    </ol>
+    <div class="note">노란 칸(기본값)은 미리 채워진 값입니다. 메모에 따로 적혀 있지 않으면 그대로 두세요. 화주사 설정을 바꾸면 모든 PC에 같이 적용됩니다.</div>
   </div>
 
   <div class="bar">
+    <span class="step">1</span>
     <label>화주사</label>
     <select id="shipperSel" style="min-width:220px;"></select>
-    <button class="ghost" id="btnManage">관리 / 컬럼설정</button>
-    <button class="ghost" id="btnNew">+ 새 화주사</button>
-    <button class="ghost" id="btnDup">복제</button>
-    <button class="danger" id="btnDel">삭제</button>
-    <span class="info" id="profInfo"></span>
+    <span class="info" id="profInfo" style="margin-left:4px;"></span>
+    <button class="ghost" id="btnAdm" style="margin-left:auto;">⚙ 화주사 관리 ▾</button>
+    <span class="adm" id="admBox">
+      <button class="ghost" id="btnManage">설정 / 컬럼</button>
+      <button class="ghost" id="btnNew">+ 새 화주사</button>
+      <button class="ghost" id="btnDup">복제</button>
+      <button class="danger" id="btnDel">삭제</button>
+    </span>
   </div>
 
   <div class="memo" id="memoBox"></div>
 
   <div class="toolbar">
+    <span class="step">2</span>
     <div style="display:flex;gap:6px;align-items:center;">
       <input id="addRowsCount" type="number" value="5" min="1" max="1000" style="width:50px;">
       <button class="ghost" id="btnAddRows">행 추가</button>
@@ -93,11 +131,25 @@
     <span class="hint">엑셀 복사 → 첫 칸 클릭 → Ctrl+V. '<span style="color:var(--warn)">*</span>'는 필수.</span>
     <span style="margin-left:auto;display:flex;gap:10px;align-items:center;">
       <span class="status ok" id="status"></span>
+      <span class="step" style="background:var(--ok);">3</span>
       <button class="ok" id="btnGen">📥 엑셀 파일 생성 (.xlsx)</button>
     </span>
   </div>
 
   <div class="gridwrap"><table id="grid"><thead></thead><tbody></tbody></table></div>
+</div>
+
+<!-- 화주사 메모 모달 (모든 PC 공통) -->
+<div class="overlay" id="memoOverlay">
+  <div class="modal" style="width:620px;">
+    <h2 id="memoTitle">화주사 메모</h2>
+    <div class="hint" style="margin-bottom:6px;">이 화주사를 처음 맡는 사람이 알아야 할 규칙·주의사항을 적어 주세요. 모든 PC에서 같이 보입니다.</div>
+    <textarea id="memoText" rows="10" style="width:100%;line-height:1.6;" placeholder="예)&#10;- 분류코드(부문/대/중/소)는 상품마다 다름 → 고객사 요청서 확인&#10;- 유효일수 꼭 입력&#10;- 접두어: 위스키 WGB, 진 WG2"></textarea>
+    <div class="modal-btns" style="margin-top:12px;">
+      <button class="ghost" id="memoCancel">취소</button>
+      <button class="primary" id="memoSave">저장</button>
+    </div>
+  </div>
 </div>
 
 <!-- 관리 모달 -->
@@ -336,7 +388,7 @@ function writeXlsx(headers, dataRows){
 const $=(id)=>document.getElementById(id);
 function refreshShipperSelect(){
   const sel=$("shipperSel"); sel.innerHTML="";
-  CFG.shippers.forEach(s=>{ const o=document.createElement("option"); o.value=s.name; o.textContent=s.name; sel.appendChild(o); });
+  CFG.shippers.forEach(s=>{ const o=document.createElement("option"); o.value=s.name; o.textContent=s.name+((s.memo||"").trim()?"  📌":""); sel.appendChild(o); });
   sel.value=CURRENT?CURRENT.name:(CFG.selected||CFG.shippers[0].name);
 }
 function selectShipper(name){
@@ -350,9 +402,17 @@ function renderInfo(){
   $("profInfo").textContent="화주코드 "+(c.code||"-")+" · 자사코드: "+own+(c.ownMode==="prefix"?(" ("+(c.ownPrefix||"")+")"):"")+" · 입력 "+INPUT_HEADERS.length+"컬럼";
 }
 function renderMemo(){
-  const box=$("memoBox");
-  if(CURRENT.memo && CURRENT.memo.trim()){ box.style.display="block"; box.innerHTML="<b>📌 특이사항</b>  "+xmlEsc(CURRENT.memo); }
-  else box.style.display="none";
+  const box=$("memoBox"), m=(CURRENT.memo||"").trim();
+  box.className=m?"memo":"memo empty";
+  box.innerHTML='<div class="mtxt"><span class="mtitle">📌 '+xmlEsc(CURRENT.name)+' 메모 (특이사항)</span>'+
+    (m?xmlEsc(m):"아직 적어 둔 메모가 없습니다. 이 화주사만의 규칙이 있으면 적어 주세요.")+
+    '</div><button id="btnMemo">✏️ '+(m?"메모 수정":"메모 쓰기")+'</button>';
+  $("btnMemo").onclick=openMemo;
+}
+function openMemo(){
+  $("memoTitle").textContent=CURRENT.name+" 메모 (특이사항)";
+  $("memoText").value=CURRENT.memo||"";
+  $("memoOverlay").style.display="flex"; $("memoText").focus();
 }
 
 // ===================== UI: 그리드 =====================
@@ -593,6 +653,22 @@ function uniqueName(base){
 }
 
 $("shipperSel").onchange=(e)=>selectShipper(e.target.value);
+
+$("memoCancel").onclick=()=>{ $("memoOverlay").style.display="none"; };
+$("memoSave").onclick=()=>{
+  CURRENT.memo=$("memoText").value.trim();
+  saveConfig(CFG);
+  $("memoOverlay").style.display="none";
+  refreshShipperSelect(); renderMemo();
+  $("status").textContent="✔ 메모 저장됨 (모든 PC 공통)";
+};
+
+// ===================== 사용 방법 · 화주사 관리 버튼 =====================
+const HELP_KEY="hanex_help_closed";
+function showHelp(on){ $("helpBox").style.display=on?"block":"none"; $("btnHelp").textContent=on?"❓ 사용 방법 닫기":"❓ 사용 방법"; }
+$("btnHelp").onclick=()=>{ const on=$("helpBox").style.display!=="block"; showHelp(on); try{ localStorage.setItem(HELP_KEY,on?"":"1"); }catch(e){} };
+showHelp(!localStorage.getItem(HELP_KEY));
+$("btnAdm").onclick=()=>{ const on=$("admBox").classList.toggle("open"); $("btnAdm").textContent=on?"⚙ 화주사 관리 ▴":"⚙ 화주사 관리 ▾"; };
 
 // ===================== 시작 =====================
 CURRENT=profByName(CFG.selected)||CFG.shippers[0];
