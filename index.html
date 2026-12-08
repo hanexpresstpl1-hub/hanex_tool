@@ -183,7 +183,6 @@ function williamProfile(){
 // 화주사 목록은 서버에 저장해 모든 PC가 같이 쓴다 (localStorage 는 오프라인용 사본).
 // 현재 선택한 화주사만 PC별로 기억한다.
 const LS_KEY="sangpum_config_v2";
-const MIG_KEY="sangpum_shared_v1";   // 이 PC에만 있던 화주사를 서버로 한 번 옮겼는지
 function normalizeShipper(sp){ // 누락 보정
   const base=baseCols(); Object.assign(base, sp.cols||{}); sp.cols=base;
   sp.code=sp.code||""; sp.ownPrefix=sp.ownPrefix||""; sp.memo=sp.memo||"";
@@ -219,15 +218,7 @@ async function syncShippers(){
     const r=await fetch("/api/item-shippers",{cache:"no-store"}); if(!r.ok) throw 0;
     server=await r.json(); if(!Array.isArray(server)) throw 0;
   }catch(e){ return; }   // 서버 없이 파일로 연 경우: 이 PC 설정 그대로
-  let list=server, migrated=!!localStorage.getItem(MIG_KEY);
-  if(!migrated){
-    // 처음 한 번: 이 PC에만 있던 화주사를 서버 목록에 더한다 (이름이 같으면 서버 것 유지)
-    const names=new Set(server.map(s=>s.name));
-    const add=CFG.shippers.filter(s=>!names.has(s.name));
-    if(add.length){ list=server.concat(add); migrated=await pushShippers(list); }
-    else migrated=true;
-    if(migrated) try{ localStorage.setItem(MIG_KEY,"1"); }catch(e){}
-  }
+  const list=server;   // 서버 목록이 기준 (이 PC에만 있던 화주사는 합치지 않음)
   if(!list.length) return;
   const before=JSON.stringify(CURRENT);
   CFG.shippers=list.map(normalizeShipper); saveLocal(CFG);
