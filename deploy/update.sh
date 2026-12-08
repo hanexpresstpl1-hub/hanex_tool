@@ -10,6 +10,6 @@ if [ -f /etc/systemd/system/gaon-proxy.service ]; then
   sudo systemctl daemon-reload
   sudo systemctl restart gaon-proxy
 fi
-sudo cp "$DIR/deploy/nginx-hanex.conf" /etc/nginx/sites-available/hanex
-sudo nginx -t && sudo systemctl reload nginx
+# nginx 설정 적용 (HTTP/HTTPS 자동 판단 · 도메인 설정 시 HTTPS 유지)
+bash "$DIR/deploy/apply-nginx.sh"
 echo "갱신 완료 ($(git -C "$DIR" rev-parse --short HEAD))"
