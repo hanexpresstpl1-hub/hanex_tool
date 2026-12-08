@@ -50,7 +50,7 @@ if [ -z "$DOMAIN" ]; then
   echo "[nginx] 도메인 없음 → HTTP 전용"
   sudo cp "$DIR/deploy/nginx-hanex.conf" "$AVAIL"
 
-elif [ ! -f "$CERT" ]; then
+elif ! sudo test -f "$CERT"; then   # live 폴더는 root 전용이라 sudo로 확인
   echo "[nginx] 도메인($DOMAIN) 있음 · 인증서 없음 → 임시 HTTP(ACME 챌린지)"
   sudo tee "$AVAIL" >/dev/null <<EOF
 server {
