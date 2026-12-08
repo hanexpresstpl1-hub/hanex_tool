@@ -20,14 +20,14 @@ Ubuntu 인스턴스 기준. SSH 접속 후:
 
 ```bash
 # 1) 최초 1회 설치
-curl -fsSL https://raw.githubusercontent.com/sangjin94/hanex_tool/main/deploy/setup-lightsail.sh | bash
+curl -fsSL https://raw.githubusercontent.com/hanexpresstpl1-hub/hanex_tool/main/deploy/setup-lightsail.sh -o /tmp/setup.sh && bash /tmp/setup.sh </dev/null
 ```
 
 또는 수동:
 
 ```bash
 sudo apt update && sudo apt install -y nginx git
-git clone https://github.com/sangjin94/hanex_tool.git ~/hanex_tool
+git clone https://github.com/hanexpresstpl1-hub/hanex_tool.git ~/hanex_tool
 sudo cp ~/hanex_tool/deploy/nginx-hanex.conf /etc/nginx/sites-available/hanex
 sudo ln -sf /etc/nginx/sites-available/hanex /etc/nginx/sites-enabled/hanex
 sudo rm -f /etc/nginx/sites-enabled/default

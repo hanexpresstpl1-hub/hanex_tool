@@ -2,7 +2,7 @@
 # AWS Lightsail(Ubuntu) 최초 설치 스크립트
 set -e
 
-REPO="https://github.com/sangjin94/hanex_tool.git"
+REPO="https://github.com/hanexpresstpl1-hub/hanex_tool.git"
 DIR="$HOME/hanex_tool"
 
 echo "[1/4] 패키지 설치 (nginx, git)"
