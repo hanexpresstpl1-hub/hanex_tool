@@ -20,13 +20,9 @@ echo "[3/5] 홈 디렉터리 권한 (nginx 읽기 허용)"
 chmod 755 "$HOME"
 chmod -R a+rX "$DIR"
 
-echo "[4/5] nginx 설정"
-sudo cp "$DIR/deploy/nginx-hanex.conf" /etc/nginx/sites-available/hanex
-sudo ln -sf /etc/nginx/sites-available/hanex /etc/nginx/sites-enabled/hanex
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
-sudo systemctl restart nginx
+echo "[4/5] nginx 설정 (HTTP/HTTPS 자동 판단)"
 sudo systemctl enable nginx
+bash "$DIR/deploy/apply-nginx.sh"
 
 echo "[5/5] 가온 중계 서버(systemd) 설치"
 sudo cp "$DIR/deploy/gaon-proxy.service" /etc/systemd/system/gaon-proxy.service
