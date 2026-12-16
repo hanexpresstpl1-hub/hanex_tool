@@ -101,7 +101,7 @@
     <ol>
       <li><b>화주사를 고릅니다.</b> 아래 노란 칸의 <b>메모(특이사항)</b>를 먼저 읽어 주세요. 화주사마다 규칙이 다릅니다.</li>
       <li><b>점포 목록을 넣습니다.</b> [고객사 파일 열기]로 엑셀을 열거나, 엑셀에서 복사해 표의 첫 칸에 Ctrl+V. 주소는 시도·시군구·읍면동으로 자동으로 나뉩니다.</li>
-      <li><b>[맵핑 실행]</b>을 눌러 지역·창고·지구 코드를 채웁니다. 안 채워진 줄은 [미매핑 행 선택] → [수동 매핑]으로 직접 고릅니다.</li>
+      <li><b>[맵핑 실행]</b>을 눌러 지역·창고·지구 코드를 채웁니다. 안 채워진 줄은 [미매핑 행 선택] → [수동 매핑]으로 직접 고릅니다. 창고·배송지구가 정해진 화주사는 [화주사 관리 → 설정]의 <b>고정 창고코드·고정 배송지구코드</b>에 적어 두면 주소와 상관없이 그 값이 들어갑니다(파란 칸에 주황색으로 표시).</li>
       <li><b>실배송코드를 채웁니다.</b> 메모에 적힌 방식대로 [고객사코드→실배송 복사] 또는 [가온 최대코드로 자동부여]를 씁니다.</li>
       <li><b>[결과 미리보기]</b>로 확인한 뒤 <b>[엑셀 생성]</b>. 내려받은 파일을 가온 점포등록(엑셀 업로드) 화면에 올립니다.</li>
     </ol>
@@ -272,6 +272,8 @@
     <div class="frow"><label>가온 시장코드 (조회용)</label><input type="text" id="mMarket"></div>
     <div class="frow"><label>실배송 접두어 (기본값)</label><input type="text" id="mPrefix" placeholder="예: ST (없으면 비움)"></div>
     <div class="frow"><label>구분</label><select id="mGubun"><option>주류</option><option>비식품</option></select></div>
+    <div class="frow"><label>고정 창고코드 <span style="font-weight:400;color:var(--sub);">(이 화주사는 항상 이 값 · 비우면 주소로 매핑)</span></label><input type="text" id="mFixWhs" placeholder="비워 두면 주소 매핑"></div>
+    <div class="frow"><label>고정 배송지구코드 <span style="font-weight:400;color:var(--sub);">(이 화주사는 항상 이 값 · 비우면 주소로 매핑)</span></label><input type="text" id="mFixZone" placeholder="비워 두면 주소 매핑"></div>
     <div class="frow"><label>메모 / 특이사항</label><textarea id="mMemo" rows="4" placeholder="이 화주사 점포등록 시 주의할 점"></textarea></div>
     <div class="modal-btns">
       <button class="ghost" id="mCancel">취소</button>
@@ -569,12 +571,22 @@ function renderFixed(){
   const s=curShipper(), zone=(s.구분==="비식품")?"주소(비식품)":"주소(주류)";
   const chip=(k,v)=>'<span class="chip"><i>'+k+'</i>'+xmlEsc(String(v))+'</span>';
   $("fixedBox").innerHTML="<b>자동으로 들어가는 값</b>"+chip("구분",s.구분||"주류")+chip("화주코드",s.화주코드||"-")+chip("매출처코드",s.매출처코드||"-")+
-    chip("편번호",s.편번호||"-")+chip("가온 시장코드",s.가온시장코드||"-")+chip("실배송 접두어",s.접두어||"없음")+chip("매핑 기준",zone);
+    chip("편번호",s.편번호||"-")+chip("가온 시장코드",s.가온시장코드||"-")+chip("실배송 접두어",s.접두어||"없음")+chip("매핑 기준",zone)+
+    fixChip("창고코드",fixedCodes().whs)+fixChip("배송지구코드",fixedCodes().zone);
   renderMemo();
   $("profInfo").textContent="총 "+gridData.filter(r=>FIELDS.some(f=>(r[f]||"").trim())).length+"행 입력";
 }
+// 화주사별 고정 창고/배송지구코드 (비어 있으면 주소 매핑 사용)
+function fixedCodes(){ const s=curShipper(); return { whs:cleanCode(s.고정창고코드), zone:cleanCode(s.고정배송지구코드) }; }
+function fixChip(k,v){ return v?'<span class="chip" style="border-color:#f59e0b;background:#fffbeb;"><i>'+k+' 고정</i>'+xmlEsc(v)+'</span>':""; }
+function hasData(r){ return ["고객사점포코드","점포명","입력주소"].some(f=>(r[f]||"").trim()); }
+function applyFixedCodes(){
+  const F=fixedCodes(); if(!F.whs&&!F.zone) return 0; let n=0;
+  gridData.forEach(r=>{ if(!hasData(r))return; if(F.whs)r["창고코드"]=F.whs; if(F.zone)r["배송지구코드"]=F.zone; n++; });
+  return n;
+}
 function applyShipperPrefix(){ $("prefix").value=(curShipper().접두어||""); }
-function selectShipper(name){ CFG.selected=name; saveCfg(); renderFixed(); applyShipperPrefix(); }
+function selectShipper(name){ CFG.selected=name; saveCfg(); if(applyFixedCodes()) renderBody(); renderFixed(); applyShipperPrefix(); }
 
 // ---- 그리드 렌더 ----
 function renderHead(){
@@ -727,8 +739,9 @@ function buildExportRows(){
     o["대표자명"]=(row["대표자명"]||"").trim()||"0";
     o["사업자번호"]=blankIfNa(row["사업자번호"]);
     o["지역코드"]=cleanCode(row["지역코드"]);
-    o["창고코드"]=cleanCode(row["창고코드"]);
-    o["배송지구코드"]=cleanCode(row["배송지구코드"]);
+    const F=fixedCodes();
+    o["창고코드"]=F.whs||cleanCode(row["창고코드"]);
+    o["배송지구코드"]=F.zone||cleanCode(row["배송지구코드"]);
     const deliv=(row["실배송점포코드"]||"").trim();
     o["실배송점포코드"]=deliv; o["자사점포코드"]=deliv;
     o["화주코드"]=String(s.화주코드||""); o["매출처코드"]=String(s.매출처코드||""); o["편번호"]=String(s.편번호||"");
@@ -770,17 +783,19 @@ function openEditor(name){
   $("mName").value=name||""; $("mCode").value=s.화주코드||""; $("mSales").value=s.매출처코드||"";
   $("mPyeon").value=s.편번호||""; $("mMarket").value=s.가온시장코드||""; $("mPrefix").value=s.접두어||""; $("mGubun").value=s.구분||"주류";
   $("mMemo").value=s.메모||"";
+  $("mFixWhs").value=s.고정창고코드||""; $("mFixZone").value=s.고정배송지구코드||"";
   $("overlay").style.display="flex"; $("mName").focus();
 }
 $("mCancel").onclick=()=>{ $("overlay").style.display="none"; editingName=null; };
 $("mSave").onclick=async ()=>{
   const name=$("mName").value.trim(); if(!name){ alert("화주사명을 입력하세요."); return; }
   if(name!==editingName && CFG.shippers[name]){ alert("같은 이름의 화주사가 있습니다."); return; }
+  const prev=(editingName&&CFG.shippers[editingName])||{};
   if(editingName && editingName!==name) delete CFG.shippers[editingName];
-  CFG.shippers[name]={ 화주코드:$("mCode").value.trim(), 매출처코드:$("mSales").value.trim(), 편번호:$("mPyeon").value.trim(), 가온시장코드:$("mMarket").value.trim(), 접두어:$("mPrefix").value.trim(), 구분:$("mGubun").value, 메모:$("mMemo").value.trim() };
+  CFG.shippers[name]={ ...prev, 고정창고코드:cleanCode($("mFixWhs").value), 고정배송지구코드:cleanCode($("mFixZone").value), 화주코드:$("mCode").value.trim(), 매출처코드:$("mSales").value.trim(), 편번호:$("mPyeon").value.trim(), 가온시장코드:$("mMarket").value.trim(), 접두어:$("mPrefix").value.trim(), 구분:$("mGubun").value, 메모:$("mMemo").value.trim() };
   CFG.selected=name;
   $("overlay").style.display="none"; editingName=null;
-  refreshShipperSelect(); renderFixed(); applyShipperPrefix();
+  refreshShipperSelect(); applyFixedCodes(); renderBody(); renderFixed(); applyShipperPrefix();
   const ok=await saveShippers();
   status(ok?("화주사 '"+name+"' 저장됨 (모든 PC 공통)"):("화주사 '"+name+"' 저장(이 PC만) — 서버 반영 실패"));
 };
@@ -898,11 +913,13 @@ $("btnMap").onclick=()=>{
     if(!["고객사점포코드","점포명","입력주소"].some(f=>(row[f]||"").trim()))return;
     const sido=(row["시도"]||"").trim(), sgg=(row["시군구"]||"").trim(), eup=(row["읍면동"]||"").trim();
     row["지역코드"]=REGION[sido]||"";
-    const hit=zoneHit(Z,sido,sgg,eup);
-    if(hit){ row["창고코드"]=hit[0]; row["배송지구코드"]=hit[1]; mapped++; }
-    else { row["창고코드"]=""; row["배송지구코드"]=""; miss++; }
+    const hit=zoneHit(Z,sido,sgg,eup), F=fixedCodes();
+    const w=F.whs||(hit?hit[0]:""), z=F.zone||(hit?hit[1]:"");
+    row["창고코드"]=w; row["배송지구코드"]=z;
+    if(w&&z) mapped++; else miss++;
   });
-  renderBody(); status("맵핑 완료 · 성공 "+mapped+" / 미매핑 "+miss+" (구분: "+(curShipper().구분||"주류")+")");
+  const F=fixedCodes(), fx=[F.whs?"창고 "+F.whs:"",F.zone?"지구 "+F.zone:""].filter(Boolean).join(", ");
+  renderBody(); status("맵핑 완료 · 성공 "+mapped+" / 미매핑 "+miss+" (구분: "+(curShipper().구분||"주류")+(fx?" · 고정 "+fx:"")+")");
 };
 $("btnUnmapped").onclick=()=>{
   selectedRows.clear(); let n=0;
@@ -960,7 +977,8 @@ $("mmTable").addEventListener("click",e=>{
 });
 $("mmCancel").onclick=()=>$("mmOverlay").style.display="none";
 $("mmApply").onclick=()=>{
-  const whs=cleanCode($("mmWhs").value), zone=cleanCode($("mmZone").value);
+  const F=fixedCodes();
+  const whs=F.whs||cleanCode($("mmWhs").value), zone=F.zone||cleanCode($("mmZone").value);
   if(!whs||!zone){ alert("창고코드와 지구코드가 모두 필요합니다. (표에서 행을 선택하거나 직접 입력)"); return; }
   const targets=selectedRows.size?[...selectedRows]:[];
   if(!targets.length){ alert("적용할 행을 그리드에서 체크(선택)하세요.\n[미매핑 행 선택]을 먼저 눌러도 됩니다."); return; }
