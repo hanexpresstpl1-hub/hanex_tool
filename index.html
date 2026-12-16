@@ -95,7 +95,7 @@
       <li><b>자사상품코드를 채웁니다.</b> 접두어가 있는 화주사는 접두어를 고르고 [자사코드 채우기]를 누릅니다. 비워 두면 화주사 규칙대로 자동으로 들어갑니다.</li>
       <li><b>[엑셀 파일 생성]</b>을 눌러 내려받은 파일을 가온 상품등록(엑셀 업로드) 화면에 올립니다.</li>
     </ol>
-    <div class="note">노란 칸(기본값)은 미리 채워진 값입니다. 메모에 따로 적혀 있지 않으면 그대로 두세요. 화주사 설정을 바꾸면 모든 PC에 같이 적용됩니다.</div>
+    <div class="note">노란 칸(기본값)은 미리 채워진 값입니다. 메모에 따로 적혀 있지 않으면 그대로 두세요. 화주사 설정을 바꾸면 모든 PC에 같이 적용됩니다. <b>구매담당자</b>는 화주사 설정과 상관없이 [👤 구매담당자]에 넣은 본인 가온아이디[사번]으로 들어갑니다(이 PC에만 저장).</div>
   </div>
 
   <div class="bar">
@@ -103,7 +103,8 @@
     <label>화주사</label>
     <select id="shipperSel" style="min-width:220px;"></select>
     <span class="info" id="profInfo" style="margin-left:4px;"></span>
-    <button class="ghost" id="btnAdm" style="margin-left:auto;">⚙ 화주사 관리 ▾</button>
+    <button class="ghost" id="btnBuyer" style="margin-left:auto;" title="엑셀의 구매담당자 칸에 들어갈 가온아이디[사번] (이 PC에만 저장, 점포등록의 가온 계정과 같음)"></button>
+    <button class="ghost" id="btnAdm">⚙ 화주사 관리 ▾</button>
     <span class="adm" id="admBox">
       <button class="ghost" id="btnManage">설정 / 컬럼</button>
       <button class="ghost" id="btnNew">+ 새 화주사</button>
@@ -315,6 +316,7 @@ function buildArrays(p, inputHeaders, rows){
     const missing=inputHeaders.filter(h=>h!==OWN && cols[h].required && !vals[h]);
     if(missing.length){ errors.push((ri+1)+"행: "+missing.join(", ")+" 누락"); return; }
     const resolve=(h)=>{
+      if(h===BUYER && gaonId()) return gaonId();
       const m=cols[h].mode;
       if(m==="input") return vals[h]||"";
       if(m==="fixed") return cols[h].value||"";
@@ -357,6 +359,18 @@ async function downloadChunks(headers, rows, base){
   return parts;
 }
 function chunkNote(n,parts){ return parts>1?(" · "+CHUNK+"건씩 "+parts+"개 파일 (차례대로 올려 주세요)"):""; }
+// 구매담당자 = 이 PC에 저장된 가온 계정 아이디 (점포등록 [🔑 가온 계정]과 같은 저장소)
+const CKEY="gaon_cred_v1", BUYER="구매담당자";
+function gaonId(){ try{ return ((JSON.parse(localStorage.getItem(CKEY))||{}).id||"").trim(); }catch(e){ return ""; } }
+function renderBuyer(){ const b=document.getElementById("btnBuyer"); if(!b)return; const g=gaonId();
+  b.textContent="👤 구매담당자 가온아이디[사번]: "+(g||"미설정"); b.style.color=g?"":"#b91c1c"; }
+function setBuyer(){
+  const cur=gaonId();
+  const v=prompt("가온아이디[사번]을 입력하세요.\n엑셀의 구매담당자 칸에 이 값이 들어갑니다. (이 PC에만 저장)", cur);
+  if(v==null) return;
+  let c={}; try{ c=JSON.parse(localStorage.getItem(CKEY))||{}; }catch(e){}
+  c.id=v.trim(); localStorage.setItem(CKEY, JSON.stringify(c)); renderBuyer();
+}
 function xmlEsc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
 const CT='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>';
@@ -580,6 +594,11 @@ $("btnGen").onclick=async ()=>{
   const {rows,errors}=buildArrays(CURRENT, INPUT_HEADERS, gridData);
   if(errors.length){ alert("필수값 누락:\n\n"+errors.slice(0,20).join("\n")); return; }
   if(!rows.length){ alert("생성할 데이터가 없습니다."); return; }
+  if(!gaonId()){
+    alert("구매담당자 가온아이디[사번]이 설정되지 않았습니다.\n[👤 구매담당자] 버튼에서 본인 가온아이디[사번]을 먼저 넣어 주세요.");
+    setBuyer(); if(!gaonId()) return;
+    return $("btnGen").onclick();
+  }
   const d=new Date(), p=n=>String(n).padStart(2,"0");
   const base="상품등록_"+CURRENT.name+"_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes());
   const parts=await downloadChunks(HEADERS, rows, base);
@@ -682,6 +701,8 @@ const HELP_KEY="hanex_help_closed";
 function showHelp(on){ $("helpBox").style.display=on?"block":"none"; $("btnHelp").textContent=on?"❓ 사용 방법 닫기":"❓ 사용 방법"; }
 $("btnHelp").onclick=()=>{ const on=$("helpBox").style.display!=="block"; showHelp(on); try{ localStorage.setItem(HELP_KEY,on?"":"1"); }catch(e){} };
 showHelp(!localStorage.getItem(HELP_KEY));
+$("btnBuyer").onclick=setBuyer; renderBuyer();
+window.addEventListener("storage",e=>{ if(e.key===CKEY) renderBuyer(); });
 $("btnAdm").onclick=()=>{ const on=$("admBox").classList.toggle("open"); $("btnAdm").textContent=on?"⚙ 화주사 관리 ▴":"⚙ 화주사 관리 ▾"; };
 
 // ===================== 시작 =====================
