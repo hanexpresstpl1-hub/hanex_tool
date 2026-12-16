@@ -340,6 +340,8 @@ function buildArrays(p, inputHeaders, rows){
 
 // ===================== xlsx 생성 (공유문자열 · gaon 호환) =====================
 function colLetter(n){let s="";while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
+// 웹·쿠팡 등에서 복사한 글자에 섞인 특수 공백(가온에서 ?로 깨짐)을 일반 공백으로, 보이지 않는 글자는 삭제
+function gaonSafe(s){ return s.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g," ").replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,""); }
 function xmlEsc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
 const CT='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>';
@@ -355,7 +357,7 @@ function writeXlsx(headers, dataRows){
   const cell=(c1,r1,val)=>{
     const ref=colLetter(c1)+r1;
     if(val==null||String(val)==="") return '<c r="'+ref+'" s="1"/>';
-    return '<c r="'+ref+'" s="1" t="s"><v>'+sid(String(val))+'</v></c>';
+    return '<c r="'+ref+'" s="1" t="s"><v>'+sid(gaonSafe(String(val)))+'</v></c>';
   };
   const rowsXml=[];
   rowsXml.push('<row r="1" spans="1:'+ncol+'">'+headers.map((h,c)=>cell(c+1,1,h)).join("")+'</row>');
