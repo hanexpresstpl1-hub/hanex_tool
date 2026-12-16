@@ -342,6 +342,21 @@ function buildArrays(p, inputHeaders, rows){
 function colLetter(n){let s="";while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
 // 웹·쿠팡 등에서 복사한 글자에 섞인 특수 공백(가온에서 ?로 깨짐)을 일반 공백으로, 보이지 않는 글자는 삭제
 function gaonSafe(s){ return s.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g," ").replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,""); }
+// 가온 업로드 한 번에 1000건까지만 안정적으로 읽혀서, 넘으면 1000건씩 나눠 여러 파일로 내려받는다
+const CHUNK=1000;
+async function downloadChunks(headers, rows, base){
+  const parts=Math.ceil(rows.length/CHUNK);
+  for(let i=0;i<parts;i++){
+    const part=rows.slice(i*CHUNK,(i+1)*CHUNK);
+    const blob=new Blob([writeXlsx(headers,part)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const name=parts>1?(base+"_"+(i+1)+"of"+parts+"_"+(i*CHUNK+1)+"-"+(i*CHUNK+part.length)+".xlsx"):(base+".xlsx");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    if(i<parts-1) await new Promise(r=>setTimeout(r,600));
+  }
+  return parts;
+}
+function chunkNote(n,parts){ return parts>1?(" · "+CHUNK+"건씩 "+parts+"개 파일 (차례대로 올려 주세요)"):""; }
 function xmlEsc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
 const CT='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>';
@@ -560,18 +575,15 @@ $("btnTrim").onclick=()=>{ gridData=gridData.filter(rowHasData); if(!gridData.le
 $("btnClear").onclick=()=>{ buildGrid(); };
 
 // ===================== 생성 =====================
-$("btnGen").onclick=()=>{
+$("btnGen").onclick=async ()=>{
   if(INPUT_HEADERS.length===0){ alert("입력 컬럼이 없습니다. 관리에서 입력 컬럼을 지정하세요."); return; }
   const {rows,errors}=buildArrays(CURRENT, INPUT_HEADERS, gridData);
   if(errors.length){ alert("필수값 누락:\n\n"+errors.slice(0,20).join("\n")); return; }
   if(!rows.length){ alert("생성할 데이터가 없습니다."); return; }
-  const bytes=writeXlsx(HEADERS, rows);
-  const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const d=new Date(), p=n=>String(n).padStart(2,"0");
-  const fname="상품등록_"+CURRENT.name+"_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".xlsx";
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  $("status").textContent="✔ 생성 완료 ("+rows.length+"건)";
+  const base="상품등록_"+CURRENT.name+"_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes());
+  const parts=await downloadChunks(HEADERS, rows, base);
+  $("status").textContent="✔ 생성 완료 ("+rows.length+"건"+chunkNote(rows.length,parts)+")";
 };
 
 // ===================== 관리 모달 =====================
